@@ -1,8 +1,10 @@
 package com.parkease.util;
-
+import java.util.Locale;
+import java.util.regex.Pattern;
 public final class Validation {
-    private Validation(){}
-    public static String required(String value,String label){if(value==null||value.trim().isEmpty())throw new IllegalArgumentException(label+" is required.");if(value.trim().length()>80)throw new IllegalArgumentException(label+" must be 80 characters or fewer.");return value.trim();}
-    public static String plate(String value){String v=required(value,"Plate number").toUpperCase();if(!v.matches("[A-Z0-9][A-Z0-9 -]{1,14}[A-Z0-9]"))throw new IllegalArgumentException("Invalid plate. Use 3–16 letters, digits, spaces or hyphens.");return v;}
-    public static String spot(String value){String v=required(value,"Parking spot").toUpperCase();if(!v.matches("[A-Z0-9-]{1,10}"))throw new IllegalArgumentException("Spot must contain only letters, digits or hyphens.");return v;}
+ private static final Pattern PLATE=Pattern.compile("^[A-Za-z0-9 -]{3,16}$"), SPACE=Pattern.compile("^[A-Za-z0-9-]{1,10}$");
+ private Validation(){}
+ public static String plate(String v){if(v==null||!PLATE.matcher(v.trim()).matches())throw new IllegalArgumentException("Plate must be 3–16 letters, digits, spaces or hyphens.");return v.trim().replaceAll("\\s+"," ").toUpperCase(Locale.ROOT);}
+ public static String owner(String v){if(v==null||v.trim().length()<2||v.trim().length()>80)throw new IllegalArgumentException("Owner name must be 2–80 characters.");return v.trim();}
+ public static String space(String v){if(v==null||!SPACE.matcher(v.trim()).matches())throw new IllegalArgumentException("Space ID must be 1–10 letters, digits or hyphens.");return v.trim().toUpperCase(Locale.ROOT);}
 }

@@ -3,3 +3,5 @@ target/
 .idea/
 *.log
 .DS_Store
+*.db
+*.sqlite
