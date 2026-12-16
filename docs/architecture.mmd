@@ -1,0 +1,9 @@
+flowchart TD
+  A[Main] --> B[ParkingFrame - Swing UI]
+  B --> C[ParkingService - business rules]
+  C --> D[ParkingRepository - persistence]
+  D --> E[Database - SQLite connections]
+  D --> F[(parkease.db)]
+  C --> G[Validation]
+  C --> H[AppLogger]
+  C --> I[ExportService - JSON]
