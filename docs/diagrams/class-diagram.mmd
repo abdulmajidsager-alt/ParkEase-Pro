@@ -1,0 +1,20 @@
+classDiagram
+    class Main
+    class ParkingFrame
+    class ParkingService
+    class ParkingRepository
+    class Database
+    class ParkingRecord
+    class Validation
+    class ExportService
+    class AppLogger
+    Main --> Database : initialize
+    Main --> ParkingService : creates
+    Main --> ParkingFrame : launches
+    ParkingFrame --> ParkingService : uses
+    ParkingFrame --> ExportService : exports
+    ParkingService --> ParkingRepository : delegates persistence
+    ParkingService --> Validation : validates input
+    ParkingRepository --> Database : JDBC connections
+    ParkingRepository ..> ParkingRecord : maps rows
+    ParkingService ..> AppLogger : logs operations

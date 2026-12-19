@@ -1,0 +1,7 @@
+flowchart LR
+    UI[Presentation: ParkingFrame / Swing] --> SVC[Business logic: ParkingService]
+    SVC --> VAL[Validation]
+    SVC --> REPO[ParkingRepository]
+    REPO --> DB[(SQLite database)]
+    UI --> EXP[ExportService]
+    SVC --> LOG[AppLogger]

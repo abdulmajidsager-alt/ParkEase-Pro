@@ -1,4 +1,5 @@
 # ParkEase Pro — Explanatory Note
+
 **Course project:** Java Parking Management System  
 **Version:** 2.0.0  
 **Student:** [Write your name]  
@@ -7,153 +8,164 @@
 **Date:** [Submission date]
 
 ## Assignment for the course project
-ParkEase Pro is a desktop application for managing a small parking facility. It records vehicle arrivals and departures, assigns parking spaces, calculates parking fees and stores session history in SQLite.
+ParkEase Pro is a desktop application for managing a small parking facility. It records vehicle arrivals and departures, assigns spaces, calculates parking fees, stores parking-session history in SQLite and provides operational statistics.
 
 ## Table of contents
 1. Introduction
 2. Overview and description of the subject area; software requirements
-3. Software design (class diagrams, architecture, design patterns)
+3. Software design (class diagrams, application architecture, design patterns)
 4. Software implementation
-   - 4.1 Version control and development strategy
+   - 4.1 Version control system and remote repository; development strategy
    - 4.2 OOP principles and design patterns
    - 4.3 Documentation tools
    - 4.4 Application resources
    - 4.5 User-defined libraries
    - 4.6 Logging
-   - 4.7 Serialization and data interchange
-   - 4.8 Localization and internationalization
+   - 4.7 JSON serialization and data interchange
+   - 4.8 Localization and data internationalization
    - 4.9 Text processing and regular expressions
    - 4.10 Deployment, installation package and Docker
-5. Unit testing
+5. Unit testing of the software
 6. Conclusion
-7. References
+7. List of references
 8. Appendix A. Graphic materials
 9. Appendix B. Program code
 
 ## Introduction
-Parking facilities need reliable records of vehicles, occupied spaces, arrival/departure times and payments. Manual records are difficult to search and may produce inconsistent calculations. ParkEase Pro provides a graphical workflow for registering vehicles, checking them out and managing records. It demonstrates object-oriented design, persistence, validation, logging, serialization, deployment and testing.
+Parking facilities need reliable records of vehicles, occupied spaces, arrival/departure times and payments. Manual records can be difficult to search and may lead to inconsistent calculations. ParkEase Pro provides a graphical workflow for registering vehicles, checking them out, reviewing records and monitoring occupancy and revenue. The project demonstrates object-oriented programming, layered architecture, persistence, validation, logging, serialization, deployment and automated testing.
 
 ## 1. Overview and description of the subject area; software requirements
-### 1.1 Subject area
-A parking session contains an ID, vehicle plate, owner, space identifier, check-in timestamp, optional check-out timestamp, fee and status. `PARKED` means active; `COMPLETED` means the vehicle has left.
-### 1.2 Functional requirements
-- Register vehicles and assign spaces.
-- Prevent duplicate active occupancy of a space.
-- Check out vehicles and calculate fees.
-- Search history by plate, owner or space.
-- Display occupancy, revenue and parking-space status.
-- Configure capacity and hourly rate.
-- Export records to JSON and CSV.
-### 1.3 Non-functional requirements
-The application should be easy to use, preserve data, validate input, use parameterized SQL, log important operations and separate presentation from business logic.
-### 1.4 Software requirements
-JDK 17+, Maven 3.9+, Windows/macOS/Linux with a graphical desktop. SQLite is embedded and requires no separate server.
-### 1.5 Business rules
-Initial capacity: 20 spaces. Initial hourly price: USD 2.00. Fee formula: `ceil(parked minutes / 60) × hourly rate`, with a one-hour minimum. Plates accept 3–16 letters, digits, spaces or hyphens and are normalized to uppercase. Space IDs accept 1–10 letters, digits or hyphens.
 
-## 2. Software design
-### 2.1 Architecture
-The application follows a layered architecture:
-- Presentation: `ParkingFrame` (Swing).
-- Business logic: `ParkingService`.
-- Persistence: `ParkingRepository`.
-- Database setup: `Database`.
-- Domain model: `ParkingRecord`.
-- Utilities: `Validation`, `AppLogger`.
-- Data interchange: `ExportService`.
-The UI calls the service; the service coordinates validation and business rules; the repository executes prepared SQL statements.
-### 2.2 UML class diagram
-```mermaid
-classDiagram
- Main --> Database
- Main --> ParkingService
- Main --> ParkingFrame
- ParkingFrame --> ParkingService
- ParkingFrame --> ExportService
- ParkingService --> ParkingRepository
- ParkingService --> Validation
- ParkingRepository --> Database
- ParkingRepository ..> ParkingRecord
-```
+### 1.1 Subject area
+A parking session contains a unique ID, vehicle plate, owner, space identifier, check-in timestamp, optional check-out timestamp, fee and status. `PARKED` represents an active session; `COMPLETED` represents a finished session.
+
+### 1.2 Functional requirements
+- Register a vehicle and assign it a parking space.
+- Prevent two active vehicles from occupying the same space.
+- Prevent check-in when the configured facility capacity is reached.
+- Check out a vehicle and calculate the parking fee.
+- Search parking history by plate, owner or space.
+- Display occupancy, available spaces, daily revenue and a seven-day revenue chart.
+- Configure parking capacity and hourly rate.
+- Export records to JSON and CSV.
+
+### 1.3 Non-functional requirements
+The application should be usable on a desktop, preserve records between launches, validate user input, use parameterized SQL, separate the user interface from business logic, and record important operations in application logs.
+
+### 1.4 Software requirements
+- JDK 17 or newer.
+- Apache Maven 3.9 or newer.
+- Windows, macOS or Linux with a graphical desktop environment.
+- SQLite JDBC driver; no separately managed database server is required.
+
+### 1.5 Business rules
+The initial capacity is 20 spaces and the initial hourly rate is USD 2.00. The fee is calculated as the ceiling of parked minutes divided by 60, multiplied by the hourly rate, with a one-hour minimum. License plates accept 3–16 letters, digits, spaces or hyphens and are normalized to uppercase. Space identifiers accept 1–10 letters, digits or hyphens. Capacity must be between 1 and 500; the rate must be positive and finite.
+
+## 2. Software design (class diagrams, application architecture, design patterns)
+
+### 2.1 Application architecture
+The application uses a layered structure:
+- **Presentation layer:** `ParkingFrame`, implemented with Java Swing.
+- **Business layer:** `ParkingService`, which applies parking rules and calculates fees.
+- **Persistence layer:** `ParkingRepository`, which executes parameterized SQL.
+- **Database setup:** `Database`, which creates the SQLite schema and default settings.
+- **Domain model:** `ParkingRecord`, which represents a parking session.
+- **Utilities:** `Validation` and `AppLogger`.
+- **Data export:** `ExportService`, which creates JSON and CSV files.
+
+The UI calls the service; the service validates input and delegates persistence to the repository. The UI does not contain SQL statements.
+
+### 2.2 Class diagram
+The project includes `docs/diagrams/class-diagram.mmd`. The diagram describes the dependencies between `Main`, `ParkingFrame`, `ParkingService`, `ParkingRepository`, `Database`, `ParkingRecord`, `Validation`, `ExportService` and `AppLogger`. The architecture flow is also provided in `docs/diagrams/architecture.mmd`.
+
 ### 2.3 Design patterns
-Repository isolates database operations. `Database` centralizes connection creation and schema initialization. Constructor injection supplies the service to the UI, reducing coupling and improving testability.
+The **Repository pattern** isolates SQL operations from business logic. `Database` centralizes connection creation and schema initialization. **Constructor-based dependency injection** supplies a repository to `ParkingService`, which is then supplied to the UI. This reduces coupling and makes service behavior easier to test.
 
 ## 3. Software implementation
-The implementation uses Java 17, Swing, JDBC, SQLite, Maven, Jackson and JUnit 5.
+The implementation uses Java 17, Swing, JDBC, SQLite, Maven, Jackson and JUnit 5. The executable entry point is `com.parkease.Main`.
 
 ### 3.1 Version control system and remote repository; development strategy
-Git is the recommended version control system. Use `main` for stable releases, `develop` for integration and short-lived `feature/*` branches for tasks. Commit small, descriptive changes and review before merging. Example:
+Git is used for local version control. A suitable workflow is to keep `main` stable, use short-lived feature branches for individual changes, commit small logical units and merge tested work. Example commands:
 ```bash
 git init
 git add .
 git commit -m "Initial ParkEase Pro implementation"
 git branch -M main
-git remote add origin <your-repository-url>
+git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
 git push -u origin main
 ```
-Do not commit databases, logs, credentials or personal data. `.gitignore` excludes generated output, IDE files and local database files.
+The remote URL must be replaced with the student's actual repository. A source ZIP does not contain remote Git history and cannot prove that a remote repository has been created. A GitHub Actions workflow is included at `.github/workflows/maven.yml` to run tests and package the application after a push or pull request.
 
 ### 3.2 Application of OOP principles and design patterns
-**Encapsulation:** `ParkingRecord` fields are private and final, exposed through getters. Repository details are hidden behind methods.  
-**Abstraction:** `ParkingService` provides operations such as `checkIn`, `checkOut`, `search` and `saveSettings` without exposing SQL to the UI.  
-**Inheritance:** `ParkingFrame` extends `JFrame`; the revenue chart is a specialized `JPanel`.  
-**Polymorphism:** the chart overrides `paintComponent` and is used through the `JPanel` type. Swing listeners use interface-based callback handling.  
-**Patterns:** Repository, centralized connection factory and constructor-based dependency injection are applied.
+- **Encapsulation:** `ParkingRecord` keeps its fields private and exposes read-only getters. Database access is hidden behind repository methods.
+- **Abstraction:** `ParkingService` exposes business operations such as `checkIn`, `checkOut`, `search` and `saveSettings` without exposing SQL to the UI.
+- **Inheritance:** `ParkingFrame` extends `JFrame`; the chart is a specialized `JPanel`.
+- **Polymorphism:** the chart overrides `paintComponent(Graphics)` and is used through Swing's component hierarchy. Event handlers use listener interfaces.
+- **Design patterns:** Repository, centralized database connection creation and constructor-based dependency injection are used.
 
 ### 3.3 Documentation tools
-`README.md` describes setup and execution. Maven dependency declarations and Java naming conventions support maintainability. Javadoc can be generated with `mvn javadoc:javadoc`.
+The project contains a README, this explanatory note, a requirements-coverage matrix and Mermaid diagrams. Maven can generate Java API documentation:
+```bash
+mvn javadoc:javadoc
+```
+The generated HTML files are placed in `target/site/apidocs/`.
 
 ### 3.4 Application resources
-The database is stored at `~/.parkease/parkease.db`; logs are stored at `~/.parkease/logs`. Resource bundles are in `src/main/resources/com/parkease/i18n`. SQLite schema and default settings are initialized automatically.
+The SQLite database is stored at `~/.parkease/parkease.db`. Rotating log files are stored under `~/.parkease/logs/`. The schema and default settings are initialized automatically by `Database.initialize()`. English and Arabic resource-bundle files are stored in `src/main/resources/com/parkease/i18n`.
 
 ### 3.5 User-defined libraries
-Application code is organized into `db`, `model`, `repository`, `service`, `ui` and `util` packages. External Maven dependencies are SQLite JDBC, Jackson Databind, Jackson Java Time and JUnit Jupiter.
+The reusable internal modules are organized into packages: `db`, `model`, `repository`, `service`, `ui` and `util`. `ExportService` is a reusable service for data export. External libraries are declared in `pom.xml`: SQLite JDBC, Jackson Databind, Jackson Java Time and JUnit Jupiter. Internal application packages should not be described as separately published third-party libraries.
 
 ### 3.6 Logging
-`AppLogger` uses `java.util.logging` and rotating log files. Startup errors, check-in and check-out operations are recorded. Sensitive information should not be placed in logs.
+`AppLogger` uses `java.util.logging` and a rotating `FileHandler`. Startup failures and check-in/check-out operations are recorded. Logs are stored outside the source repository in the user's application-data directory. Sensitive information should not be written to logs.
 
 ### 3.7 Binary serialization, XML, SOAP or JSON serialization
-`ExportService` serializes parking records into JSON using Jackson and also exports CSV for spreadsheet tools. SQLite stores operational data relationally. XML and SOAP are not implemented because this desktop application does not expose a web service; they are outside the current scope.
+`ExportService` serializes parking records into JSON using Jackson and the Java Time module, so `LocalDateTime` values can be represented. It also exports CSV for spreadsheet applications. JSON is the selected serialization format from the alternatives listed in the assignment; XML and SOAP are not implemented because the project is a local desktop application and does not expose a SOAP service.
 
 ### 3.8 Application localization and data internationalization
-English and Arabic Java resource bundles are supplied as a starting point. Current visible UI labels are primarily English; a fully translated interface would route every label through `ResourceBundle`. ISO-8601 timestamps are stored to avoid ambiguous date formats.
+The project includes English (`Messages.properties`) and Arabic (`Messages_ar.properties`) resource bundles as a localization foundation. The stored timestamps use ISO-8601 date-time strings, avoiding ambiguous locale-specific storage formats. **Current limitation:** most visible Swing labels and dialogs are still hard-coded in English; therefore, this version does not claim that the entire graphical interface is fully localized or switchable. If full UI localization is required for grading, all labels, buttons, messages and dialogs must be routed through the resource bundle and language switching must be tested.
 
 ### 3.9 Text processing and regular expressions
-`Validation` uses regular expressions for plate and parking-space formats. Plate text is trimmed, whitespace is normalized and letters are converted to uppercase. Owner names are checked for length. SQL statements use parameters rather than concatenating user input.
+`Validation` uses regular expressions to validate license plates and space identifiers. Plate input is trimmed, repeated whitespace is collapsed and letters are converted to uppercase. Owner names are trimmed and checked for length. Prepared SQL statements are used for database operations, so user-entered search text is passed as a parameter rather than concatenated into SQL.
 
 ### 3.10 Application deployment and creation of an installation package; Docker technology
-Build and test:
+The Maven Shade plugin packages application dependencies into an executable JAR. Build and test:
 ```bash
 mvn clean test
 mvn package
 java -jar target/parkease-pro-2.0.0.jar
 ```
-The Maven Shade plugin packages dependencies into an executable JAR. Docker packaging is provided as an optional demonstration. Since Swing requires a graphical display, a container needs access to an X11/Wayland display to show the UI; running the JAR directly is recommended for ordinary desktop use.
+A Dockerfile is supplied as an optional packaging example. Since Swing requires a graphical display, a container must be configured to access an X11/Wayland display to show the application. Running the JAR directly on a desktop is the intended deployment for this project.
 
 ## 4. Unit testing of the software
-JUnit 5 tests cover plate normalization, invalid plates, valid and invalid space IDs, and owner-name trimming. Run `mvn test`. These are validation unit tests; database integration tests should be added for full persistence workflows. Include actual test output from the machine used for submission; this note does not claim unverified test results.
+JUnit 5 tests cover plate normalization and invalid input, space identifier validation, owner-name validation, JSON export, CSV escaping, service-level check-in normalization, rejection of occupied spaces, capacity enforcement and invalid settings. Run:
+```bash
+mvn clean test
+```
+The Maven Surefire reports are generated under `target/surefire-reports/`. The test suite must be run on the submission computer; this report does not claim a successful test execution unless the command completes with `BUILD SUCCESS`.
 
 ## Conclusion
-ParkEase Pro implements a practical single-workstation parking workflow with Java 17, Swing and SQLite. It supports vehicle check-in/out, fee calculation, searching, settings, occupancy display, revenue reporting and JSON/CSV export. Layered architecture, validation, logging and automated tests improve maintainability. Cloud synchronization, payment processing and user authentication are not included.
+ParkEase Pro implements a desktop parking workflow using Java, Swing and SQLite. It supports check-in/check-out, fee calculation, record search, capacity and rate settings, occupancy visualization, revenue reporting and JSON/CSV export. Layered architecture, validation, logging, version-control guidance and automated tests support maintainability. Cloud synchronization, authentication, payment processing and a fully localized graphical interface are outside the current implemented scope.
 
-## References
-1. Oracle, Java Documentation: https://docs.oracle.com/en/java/
-2. Oracle, Swing Tutorial: https://docs.oracle.com/javase/tutorial/uiswing/
-3. Apache Maven Documentation: https://maven.apache.org/guides/
-4. SQLite Documentation: https://www.sqlite.org/docs.html
-5. Xerial SQLite JDBC: https://github.com/xerial/sqlite-jdbc
-6. FasterXML Jackson: https://github.com/FasterXML/jackson
-7. JUnit 5 User Guide: https://junit.org/junit5/docs/current/user-guide/
+## List of references
+1. Oracle. Java Documentation. https://docs.oracle.com/en/java/
+2. Oracle. Swing Tutorial. https://docs.oracle.com/javase/tutorial/uiswing/
+3. Apache Maven. Maven Guides. https://maven.apache.org/guides/
+4. SQLite. SQLite Documentation. https://www.sqlite.org/docs.html
+5. Xerial. SQLite JDBC. https://github.com/xerial/sqlite-jdbc
+6. FasterXML. Jackson. https://github.com/FasterXML/jackson
+7. JUnit. JUnit 5 User Guide. https://junit.org/junit5/docs/current/user-guide/
 
 ## Appendix A. Graphic materials
-Add authentic screenshots captured after running the application:
-- A1 Main dashboard.
-- A2 Vehicle check-in dialog.
-- A3 Activity table and search.
-- A4 Live parking map.
-- A5 Revenue chart.
-- A6 UML class diagram (Section 2.2).
-Screenshots should come from the actual running program, not illustrative mockups.
+Insert authentic screenshots captured from the running application:
+- A1. Main dashboard with KPI cards.
+- A2. Vehicle check-in dialog.
+- A3. Parking records table and search.
+- A4. Live parking map showing available and occupied spaces.
+- A5. Seven-day revenue chart.
+- A6. UML class diagram from `docs/diagrams/class-diagram.mmd`.
+
+Do not insert invented screenshots or claim that screenshots were captured if they were not. The student should run the application and add the actual screenshots before final submission.
 
 ## Appendix B. Program code
-The complete Java source is included in `src/main/java` and automated tests in `src/test/java`. Main classes: `Main`, `Database`, `ParkingRecord`, `ParkingRepository`, `ParkingService`, `ExportService`, `ParkingFrame`, `Validation` and `AppLogger`.
+The complete program source is included in `src/main/java`. Automated tests are included in `src/test/java`. Main classes are `Main`, `Database`, `ParkingRecord`, `ParkingRepository`, `ParkingService`, `ExportService`, `ParkingFrame`, `Validation` and `AppLogger`. The complete project is supplied as a Maven project, including `pom.xml`, resources and Dockerfile.
